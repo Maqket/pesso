@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PES 2026 - All Players Edition</title>
+    <!-- Tailwind CSS untuk layout responsif & UI modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Gaming Modern -->
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pes-bg: #050a18;
+            --pes-panel: #0d1730;
+            --pes-blue: #00d2ff;
+            --pes-yellow: #fcee0a;
+            --pes-magenta: #ff0055;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at top, #102048 0%, #050a18 70%);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .font-pes {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        /* Gaya tombol PES 2026 */
+        .btn-pes {
+            background: linear-gradient(135deg, #00d2ff 0%, #0066ff 100%);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 15px rgba(0, 140, 255, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+        .btn-pes:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 210, 255, 0.55);
+        }
+        .btn-pes:active {
+            transform: scale(0.96);
+        }
+
+        .btn-yellow {
+            background: linear-gradient(135deg, #fcee0a 0%, #f59e0b 100%);
+            color: #050a18;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 18px rgba(252, 238, 10, 0.35);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .btn-yellow:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .btn-yellow:active {
+            transform: scale(0.96);
+        }
+
+        /* Canvas container responsif */
+        #pitch-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            max-height: 62vh;
+            background: #14532d;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid rgba(0, 210, 255, 0.35);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Virtual Joystick */
+        #joystick-zone {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.85) 0%, rgba(30, 58, 138, 0.4) 100%);
+            border: 2px solid rgba(0, 210, 255, 0.45);
+            position: relative;
+            touch-action: none;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+        }
+
+        #joystick-knob {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #38bdf8, #0284c7);
+            border: 2px solid #e0f2fe;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 4px 12px rgba(0, 210, 255, 0.6);
+            pointer-events: none;
+        }
+
+        /* Action Buttons Mobile/Gamepad */
+        .action-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
+            transition: transform 0.08s ease;
+            touch-action: none;
+        }
+        .action-btn:active, .action-btn.active {
+            transform: scale(0.9);
+            filter: brightness(1.25);
+        }
+
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070e20;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e3a8a;
+            border-radius: 999px;
+        }
+
+        /* Animasi Banner Gol */
+        @keyframes goalPop {
+            0% { transform: scale(0.4) skewX(-12deg); opacity: 0; }
+            55% { transform: scale(1.08) skewX(-8deg); opacity: 1; }
+            100% { transform: scale(1) skewX(-8deg); opacity: 1; }
+        }
+        .goal-anim {
+            animation: goalPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start p-2 sm:p-4">
+
+    <!-- ==================== HEADER UTAMA ==================== -->
+    <header class="w-full max-w-5xl flex items-center justify-between mb-3 px-2">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-yellow-400 via-cyan-400 to-blue-600 flex items-center justify-center shadow-lg">
+                <span class="text-slate-950 font-pes font-bold text-lg sm:text-xl">26</span>
+            </div>
+            <div>
+                <h1 class="font-pes font-bold text-lg sm:text-2xl tracking-wider leading-none text-white">
+                    PES <span class="text-yellow-400">2026</span>
+                </h1>
+                <p class="text-[10px] sm:text-xs text-cyan-300 tracking-widest uppercase">All Players Edition • 100+ Bintang</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btn-sound" class="px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-xs font-semibold hover:bg-slate-700 transition">
+                🔊 Suara: ON
+            </button>
+            <button id="btn-menu-home" class="hidden px-3 py-2 rounded-xl bg-rose-600/85 hover:bg-rose-500 text-xs font-bold transition">
+                🏠 Menu
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== LAYAR MENU & PILIH TIM ==================== -->
+    <main id="screen-menu" class="w-full max-w-5xl space-y-4">
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border border-cyan-500/30 p-4 sm:p-6 shadow-2xl">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-bold mb-2 border border-yellow-400/30">
+                        ⚡ eFootball Season 2026 • Semua Pemain Tersedia
+                    </span>
+                    <h2 class="font-pes text-2xl sm:text-3xl font-bold text-white">
+                        PILIH TIM & RACIK SKUAD IMPIANMU
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
+                        Mainkan 12 klub & timnas top dunia lengkap dengan bintang 2026 (Mbappé, Yamal, Haaland, Messi, Ronaldo, Jay Idzes, hingga Legends), atau tukar pemain sesukamu di menu Edit Skuad!
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                    <button id="btn-open-squad" class="flex-1 md:flex-none px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 font-pes font-bold text-sm text-cyan-300 transition">
+                        ⭐ EDIT SKUAD (ALL PLAYERS)
+                    </button>
+                    <button id="btn-kickoff" class="flex-1 md:flex-none btn-yellow px-6 py-3 rounded-xl font-pes font-bold text-base tracking-wide">
+                        ⚽ KICK OFF!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pengaturan Pertandingan -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Tim Kamu (HOME) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-cyan-500/30 p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">TIM KAMU (PLAYER 1)</span>
+                    <span id="home-ovr-badge" class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-pes font-bold text-xs">OVR 90</span>
+                </div>
+                <div id="home-team-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3"></div>
+                <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-300">Starting 7 Aktif:</span>
+                        <button id="btn-quick-edit" class="text-[11px] text-yellow-400 hover:underline font-semibold">Ganti Pemain ✎</button>
+                    </div>
+                    <div id="home-lineup-preview" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Tim Lawan (CPU) -->
+            <div class="rounded-2xl bg-slate-900/90 border border-rose-500/30 p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-rose-400">TIM LAWAN (CPU AI)</span>
+                    <span id="away-ovr-badge" class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 font-pes font-bold text-xs">OVR 89</span>
+                </div>
+                <div id="away-team-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3"></div>
+                <!-- Pengaturan Level & Durasi -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-950/70 rounded-xl p-3 border border-slate-800">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1 font-semibold">Kesulitan AI</label>
+                        <select id="select-difficulty" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+                            <option value="easy">Pemula (Santai)</option>
+                            <option value="normal" selected>Profesional</option>
+                            <option value="hard">Superstar (Sulit)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1 font-semibold">Durasi Laga</label>
+                        <select id="select-duration" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-white">
+                            <option value="90">Cepat (1.5 Menit)</option>
+                            <option value="120" selected>Standar (2 Menit)</option>
+                            <option value="180">Panjang (3 Menit)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panduan Kontrol Singkat -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-3 sm:p-4 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+            <div><strong class="text-cyan-400">Keyboard:</strong> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">WASD / Panah</kbd> Gerak • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">J / Spasi</kbd> Umpan / Ganti Pemain • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">K</kbd> Tendang (Tahan = Kuat) / Tekel • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">L / Shift</kbd> Sprint</div>
+            <div><strong class="text-yellow-400">HP / Layar Sentuh:</strong> Gunakan Joystick & Tombol Aksi di bawah lapangan</div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL EDIT SKUAD (ALL PLAYERS) ==================== -->
+    <div id="modal-squad" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-cyan-500/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <div>
+                    <h3 class="font-pes text-lg sm:text-xl font-bold text-yellow-400">⭐ DATABASE ALL PLAYERS 2026</h3>
+                    <p class="text-xs text-slate-400">Klik slot skuad kamu di atas, lalu pilih pemain bintang mana saja di bawah untuk menggantinya.</p>
+                </div>
+                <button id="btn-close-squad" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold">✕ Selesai</button>
+            </div>
+
+            <!-- Slot Skuad Aktif -->
+            <div class="p-3 bg-slate-950/40 border-b border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-cyan-300">SKUAD KAMU SAAT INI (Pilih 1 slot untuk diganti):</span>
+                    <button id="btn-allstar-auto" class="px-2.5 py-1 rounded-lg bg-yellow-400/20 text-yellow-300 border border-yellow-400/40 text-xs font-bold hover:bg-yellow-400/30">
+                        ⚡ Auto Dream Team 99
+                    </button>
+                </div>
+                <div id="squad-slots" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2"></div>
+            </div>
+
+            <!-- Filter & Pencarian Semua Pemain -->
+            <div class="p-3 flex flex-wrap gap-2 border-b border-slate-800 bg-slate-900">
+                <input id="input-search-player" type="text" placeholder="Cari nama pemain (cth: Mbappé, Messi, Yamal, Idzes)..." class="flex-1 min-w-[200px] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <select id="filter-pos" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    <option value="ALL">Semua Posisi</option>
+                    <option value="FW">Penyerang (FW)</option>
+                    <option value="MF">Gelandang (MF)</option>
+                    <option value="DF">Bek (DF)</option>
+                    <option value="GK">Kiper (GK)</option>
+                </select>
+                <select id="filter-club" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
+                    <option value="ALL">Semua Tim</option>
+                </select>
+            </div>
+
+            <!-- Daftar Semua Pemain -->
+            <div id="all-players-list" class="p-3 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ==================== LAYAR PERTANDINGAN ==================== -->
+    <section id="screen-match" class="hidden w-full max-w-5xl flex flex-col items-center gap-2.5">
+        <!-- Broadcast Scoreboard HUD -->
+        <div class="w-full flex items-center justify-between bg-slate-900/95 border border-cyan-500/35 rounded-2xl px-3 py-2 shadow-xl">
+            <!-- Home Score -->
+            <div class="flex items-center gap-2 flex-1">
+                <div id="hud-home-color" class="w-3 h-7 rounded-full bg-white"></div>
+                <div class="min-w-0">
+                    <div id="hud-home-name" class="font-pes font-bold text-xs sm:text-base truncate">REAL MADRID</div>
+                    <div id="hud-active-player" class="text-[10px] sm:text-xs text-cyan-300 truncate">Mbappé (94)</div>
+                </div>
+            </div>
+
+            <!-- Skor & Waktu -->
+            <div class="flex flex-col items-center px-3">
+                <div class="flex items-center gap-2 bg-slate-950 px-3 sm:px-4 py-1 rounded-xl border border-slate-700">
+                    <span id="hud-score-home" class="font-pes font-bold text-xl sm:text-2xl text-yellow-400">0</span>
+                    <span class="text-slate-500 font-bold">-</span>
+                    <span id="hud-score-away" class="font-pes font-bold text-xl sm:text-2xl text-white">0</span>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5 text-[10px] sm:text-xs font-bold">
+                    <span id="hud-half" class="text-cyan-400">BABAK 1</span>
+                    <span id="hud-clock" class="text-slate-200 font-mono">00:00</span>
+                </div>
+            </div>
+
+            <!-- Away Score -->
+            <div class="flex items-center justify-end gap-2 flex-1 text-right">
+                <div class="min-w-0">
+                    <div id="hud-away-name" class="font-pes font-bold text-xs sm:text-base truncate">BARCELONA</div>
+                    <div id="hud-possession" class="text-[10px] sm:text-xs text-rose-300">AI PRO</div>
+                </div>
+                <div id="hud-away-color" class="w-3 h-7 rounded-full bg-red-600"></div>
+            </div>
+        </div>
+
+        <!-- Canvas Lapangan -->
+        <div id="pitch-wrapper">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Overlay Pengumuman Gol / Kickoff / Fulltime -->
+            <div id="match-banner" class="hidden absolute inset-0 pointer-events-none flex flex-col items-center justify-center bg-slate-950/45 backdrop-blur-[2px]">
+                <div id="banner-box" class="goal-anim px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-900/95 via-slate-900/95 to-indigo-900/95 border-2 border-yellow-400 shadow-2xl text-center">
+                    <div id="banner-title" class="font-pes font-bold text-3xl sm:text-5xl text-yellow-400 tracking-wider">GOOOOOL!</div>
+                    <div id="banner-sub" class="text-xs sm:text-base font-bold text-white mt-1">Dicetak oleh K. Mbappé</div>
+                </div>
+            </div>
+
+            <!-- Modal Full Time -->
+            <div id="fulltime-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="w-full max-w-md bg-slate-900 border-2 border-cyan-400/50 rounded-2xl p-5 text-center shadow-2xl">
+                    <div class="text-xs font-bold text-cyan-400 tracking-widest uppercase">PELUIT PANJANG BERBUNYI</div>
+                    <h3 id="ft-result-text" class="font-pes text-2xl sm:text-3xl font-bold text-yellow-400 mt-1">KEMENANGAN!</h3>
+                    <div class="my-4 flex items-center justify-center gap-4 bg-slate-950 rounded-xl p-4 border border-slate-800">
+                        <div class="flex-1 text-right">
+                            <div id="ft-home-name" class="font-pes font-bold text-sm">HOME</div>
+                        </div>
+                        <div class="font-pes font-bold text-3xl text-white">
+                            <span id="ft-home-score" class="text-yellow-400">0</span> - <span id="ft-away-score">0</span>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <div id="ft-away-name" class="font-pes font-bold text-sm">AWAY</div>
+                        </div>
+                    </div>
+                    <div id="ft-scorers" class="text-xs text-slate-300 mb-4 max-h-24 overflow-y-auto space-y-1"></div>
+                    <div class="flex gap-2 justify-center">
+                        <button id="btn-rematch" class="btn-yellow px-5 py-2.5 rounded-xl font-pes font-bold text-sm">🔄 MAIN LAGI</button>
+                        <button id="btn-back-menu" class="btn-pes px-5 py-2.5 rounded-xl font-pes font-bold text-sm text-white">🏠 PILIH TIM</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Kontrol Gamepad (Di luar Canvas agar tidak menghalangi lapangan) -->
+        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl px-3 sm:px-6 py-3 flex items-center justify-between gap-2 shadow-xl">
+            <!-- Joystick Kiri -->
+            <div class="flex items-center gap-3">
+                <div id="joystick-zone">
+                    <div id="joystick-knob"></div>
+                </div>
+                <div class="hidden sm:block text-[11px] text-slate-400 space-y-1">
+                    <div><strong class="text-white">Power Tendangan:</strong></div>
+                    <div class="w-28 h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+                        <div id="ui-power-bar" class="h-full w-0 bg-gradient-to-r from-green-400 via-yellow-400 to-rose-500 transition-all duration-75"></div>
+                    </div>
+                    <div>Stamina Pemain:</div>
+                    <div class="w-28 h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+                        <div id="ui-stamina-bar" class="h-full w-full bg-cyan-400"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Pause Tengah -->
+            <div class="flex flex-col items-center gap-1.5">
+                <button id="btn-pause" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
+                    ⏸ Jeda
+                </button>
+                <span class="text-[10px] text-slate-400 hidden md:inline">WASD + J/K/L</span>
+            </div>
+
+            <!-- Tombol Aksi Kanan -->
+            <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                <button id="btn-pass" class="action-btn bg-gradient-to-br from-sky-500 to-blue-700 text-white">
+                    <span class="text-sm">⚽</span>
+                    <span>UMPAN</span>
+                </button>
+                <button id="btn-shoot" class="action-btn bg-gradient-to-br from-rose-500 to-red-700 text-white">
+                    <span class="text-sm">🔥</span>
+                    <span>TENDANG</span>
+                </button>
+                <button id="btn-sprint" class="action-btn bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950">
+                    <span class="text-sm">⚡</span>
+                    <span>SPRINT</span>
+                </button>
+                <button id="btn-switch" class="action-btn bg-gradient-to-br from-emerald-500 to-teal-700 text-white">
+                    <span class="text-sm">🔄</span>
+                    <span>GANTI</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Notifikasi Toast (Pengganti alert()) -->
+    <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-400 text-xs sm:text-sm font-bold text-white shadow-2xl"></div>
+
+<script>
+/**
+ * ============================================================================
+ * PES 2026 - ALL PLAYERS EDITION
+ * Single-File HTML5 Canvas Football Engine
+ * Fitur: 12 Tim Dunia + 100+ Pemain Bintang 2026, Editor Dream Team,
+ * AI Pintar, Fisika Bola 3D (x,y,z), Kamera Dinamis, Web Audio SFX.
+ * ============================================================================
+ */
+
+// ==================== 1. DATABASE TIM & ALL PLAYERS 2026 ====================
+const TEAMS_DB = [
+    {
+        id: 'rma', name: 'Real Madrid', short: 'RMA', primary: '#f8fafc', secondary: '#eab308', text: '#0f172a',
+        players: [
+            { name: 'T. Courtois', pos: 'GK', ovr: 90, spd: 70, sht: 50, pas: 78, num: 1 },
+            { name: 'A. Rüdiger', pos: 'DF', ovr: 89, spd: 86, sht: 68, pas: 79, num: 22 },
+            { name: 'É. Militão', pos: 'DF', ovr: 88, spd: 87, sht: 65, pas: 78, num: 3 },
+            { name: 'J. Bellingham', pos: 'MF', ovr: 93, spd: 86, sht: 90, pas: 90, num: 5 },
+            { name: 'F. Valverde', pos: 'MF', ovr: 91, spd: 91, sht: 88, pas: 88, num: 8 },
+            { name: 'Vinícius Jr', pos: 'FW', ovr: 94, spd: 97, sht: 90, pas: 87, num: 7 },
+            { name: 'K. Mbappé', pos: 'FW', ovr: 95, spd: 98, sht: 95, pas: 86, num: 9 },
+            { name: 'Rodrygo', pos: 'FW', ovr: 89, spd: 92, sht: 87, pas: 85, num: 11 },
+            { name: 'E. Camavinga', pos: 'MF', ovr: 87, spd: 87, sht: 75, pas: 86, num: 6 },
+            { name: 'Arda Güler', pos: 'MF', ovr: 86, spd: 84, sht: 85, pas: 89, num: 15 }
+        ]
+    },
+    {
+        id: 'bar', name: 'FC Barcelona', short: 'BAR', primary: '#1d4ed8', secondary: '#dc2626', text: '#ffffff',
+        players: [
+            { name: 'M. ter Stegen', pos: 'GK', ovr: 89, spd: 68, sht: 50, pas: 85, num: 1 },
+            { name: 'R. Araújo', pos: 'DF', ovr: 88, spd: 88, sht: 66, pas: 76, num: 4 },
+            { name: 'Pau Cubarsí', pos: 'DF', ovr: 86, spd: 83, sht: 60, pas: 87, num: 2 },
+            { name: 'Pedri', pos: 'MF', ovr: 91, spd: 84, sht: 82, pas: 94, num: 8 },
+            { name: 'Gavi', pos: 'MF', ovr: 88, spd: 86, sht: 79, pas: 87, num: 6 },
+            { name: 'Lamine Yamal', pos: 'FW', ovr: 93, spd: 95, sht: 88, pas: 91, num: 19 },
+            { name: 'R. Lewandowski', pos: 'FW', ovr: 91, spd: 82, sht: 95, pas: 84, num: 9 },
+            { name: 'Raphinha', pos: 'FW', ovr: 90, spd: 93, sht: 88, pas: 87, num: 11 },
+            { name: 'Dani Olmo', pos: 'MF', ovr: 88, spd: 84, sht: 86, pas: 89, num: 20 }
+        ]
+    },
+    {
+        id: 'mci', name: 'Man City', short: 'MCI', primary: '#38bdf8', secondary: '#ffffff', text: '#0f172a',
+        players: [
+            { name: 'Ederson', pos: 'GK', ovr: 89, spd: 72, sht: 55, pas: 90, num: 31 },
+            { name: 'Rúben Dias', pos: 'DF', ovr: 90, spd: 80, sht: 62, pas: 82, num: 3 },
+            { name: 'J. Gvardiol', pos: 'DF', ovr: 88, spd: 86, sht: 78, pas: 84, num: 24 },
+            { name: 'Rodri', pos: 'MF', ovr: 93, spd: 78, sht: 88, pas: 94, num: 16 },
+            { name: 'K. De Bruyne', pos: 'MF', ovr: 91, spd: 79, sht: 91, pas: 96, num: 17 },
+            { name: 'Phil Foden', pos: 'FW', ovr: 91, spd: 90, sht: 90, pas: 90, num: 47 },
+            { name: 'E. Haaland', pos: 'FW', ovr: 95, spd: 93, sht: 97, pas: 78, num: 9 },
+            { name: 'J. Doku', pos: 'FW', ovr: 87, spd: 96, sht: 80, pas: 83, num: 11 },
+            { name: 'Bernardo Silva', pos: 'MF', ovr: 89, spd: 84, sht: 83, pas: 91, num: 20 }
+        ]
+    },
+    {
+        id: 'liv', name: 'Liverpool', short: 'LIV', primary: '#dc2626', secondary: '#fef08a', text: '#ffffff',
+        players: [
+            { name: 'Alisson', pos: 'GK', ovr: 90, spd: 70, sht: 52, pas: 84, num: 1 },
+            { name: 'V. van Dijk', pos: 'DF', ovr: 91, spd: 84, sht: 72, pas: 85, num: 4 },
+            { name: 'I. Konaté', pos: 'DF', ovr: 87, spd: 86, sht: 64, pas: 77, num: 5 },
+            { name: 'A. Mac Allister', pos: 'MF', ovr: 89, spd: 81, sht: 85, pas: 90, num: 10 },
+            { name: 'R. Gravenberch', pos: 'MF', ovr: 87, spd: 86, sht: 80, pas: 87, num: 38 },
+            { name: 'Mohamed Salah', pos: 'FW', ovr: 93, spd: 93, sht: 94, pas: 89, num: 11 },
+            { name: 'Luis Díaz', pos: 'FW', ovr: 89, spd: 94, sht: 86, pas: 84, num: 7 },
+            { name: 'D. Szoboszlai', pos: 'MF', ovr: 87, spd: 88, sht: 88, pas: 86, num: 8 }
+        ]
+    },
+    {
+        id: 'ars', name: 'Arsenal', short: 'ARS', primary: '#ef4444', secondary: '#ffffff', text: '#ffffff',
+        players: [
+            { name: 'David Raya', pos: 'GK', ovr: 88, spd: 71, sht: 50, pas: 84, num: 22 },
+            { name: 'W. Saliba', pos: 'DF', ovr: 90, spd: 87, sht: 63, pas: 83, num: 2 },
+            { name: 'Gabriel M.', pos: 'DF', ovr: 89, spd: 83, sht: 72, pas: 78, num: 6 },
+            { name: 'Declan Rice', pos: 'MF', ovr: 90, spd: 84, sht: 84, pas: 88, num: 41 },
+            { name: 'M. Ødegaard', pos: 'MF', ovr: 91, spd: 83, sht: 87, pas: 94, num: 8 },
+            { name: 'Bukayo Saka', pos: 'FW', ovr: 92, spd: 92, sht: 89, pas: 90, num: 7 },
+            { name: 'K. Havertz', pos: 'FW', ovr: 88, spd: 85, sht: 87, pas: 84, num: 29 },
+            { name: 'G. Martinelli', pos: 'FW', ovr: 87, spd: 94, sht: 84, pas: 82, num: 11 }
+        ]
+    },
+    {
+        id: 'bay', name: 'Bayern Munich', short: 'BAY', primary: '#b91c1c', secondary: '#f8fafc', text: '#ffffff',
+        players: [
+            { name: 'M. Neuer', pos: 'GK', ovr: 88, spd: 70, sht: 55, pas: 86, num: 1 },
+            { name: 'D. Upamecano', pos: 'DF', ovr: 87, spd: 87, sht: 64, pas: 79, num: 2 },
+            { name: 'A. Davies', pos: 'DF', ovr: 88, spd: 97, sht: 76, pas: 82, num: 19 },
+            { name: 'J. Kimmich', pos: 'MF', ovr: 90, spd: 80, sht: 83, pas: 92, num: 6 },
+            { name: 'J. Musiala', pos: 'MF', ovr: 92, spd: 91, sht: 88, pas: 90, num: 42 },
+            { name: 'M. Olise', pos: 'FW', ovr: 89, spd: 90, sht: 86, pas: 89, num: 17 },
+            { name: 'Harry Kane', pos: 'FW', ovr: 93, spd: 79, sht: 96, pas: 89, num: 9 },
+            { name: 'Leroy Sané', pos: 'FW', ovr: 87, spd: 94, sht: 85, pas: 83, num: 10 }
+        ]
+    },
+    {
+        id: 'psg', name: 'Paris SG', short: 'PSG', primary: '#1e3a8a', secondary: '#ef4444', text: '#ffffff',
+        players: [
+            { name: 'G. Donnarumma', pos: 'GK', ovr: 90, spd: 70, sht: 50, pas: 76, num: 99 },
+            { name: 'Marquinhos', pos: 'DF', ovr: 89, spd: 84, sht: 66, pas: 84, num: 5 },
+            { name: 'A. Hakimi', pos: 'DF', ovr: 90, spd: 96, sht: 82, pas: 86, num: 2 },
+            { name: 'Vitinha', pos: 'MF', ovr: 90, spd: 85, sht: 85, pas: 92, num: 17 },
+            { name: 'João Neves', pos: 'MF', ovr: 88, spd: 86, sht: 80, pas: 89, num: 87 },
+            { name: 'O. Dembélé', pos: 'FW', ovr: 91, spd: 96, sht: 87, pas: 88, num: 10 },
+            { name: 'K. Kvaratskhelia', pos: 'FW', ovr: 90, spd: 92, sht: 88, pas: 87, num: 7 },
+            { name: 'B. Barcola', pos: 'FW', ovr: 88, spd: 94, sht: 85, pas: 84, num: 29 }
+        ]
+    },
+    {
+        id: 'int', name: 'Inter Milan', short: 'INT', primary: '#1e40af', secondary: '#020617', text: '#ffffff',
+        players: [
+            { name: 'Y. Sommer', pos: 'GK', ovr: 88, spd: 68, sht: 50, pas: 80, num: 1 },
+            { name: 'A. Bastoni', pos: 'DF', ovr: 90, spd: 84, sht: 70, pas: 88, num: 95 },
+            { name: 'F. Dimarco', pos: 'DF', ovr: 88, spd: 87, sht: 85, pas: 89, num: 32 },
+            { name: 'N. Barella', pos: 'MF', ovr: 90, spd: 87, sht: 84, pas: 90, num: 23 },
+            { name: 'H. Çalhanoğlu', pos: 'MF', ovr: 89, spd: 79, sht: 90, pas: 91, num: 20 },
+            { name: 'M. Thuram', pos: 'FW', ovr: 89, spd: 92, sht: 88, pas: 83, num: 9 },
+            { name: 'Lautaro M.', pos: 'FW', ovr: 92, spd: 88, sht: 93, pas: 84, num: 10 }
+        ]
+    },
+    {
+        id: 'idn', name: 'Timnas Indonesia', short: 'IDN', primary: '#dc2626', secondary: '#ffffff', text: '#ffffff',
+        players: [
+            { name: 'Maarten Paes', pos: 'GK', ovr: 86, spd: 73, sht: 52, pas: 80, num: 1 },
+            { name: 'Jay Idzes', pos: 'DF', ovr: 87, spd: 84, sht: 72, pas: 84, num: 3 },
+            { name: 'Mees Hilgers', pos: 'DF', ovr: 86, spd: 86, sht: 66, pas: 82, num: 2 },
+            { name: 'Thom Haye', pos: 'MF', ovr: 86, spd: 80, sht: 85, pas: 90, num: 19 },
+            { name: 'Marselino F.', pos: 'MF', ovr: 87, spd: 90, sht: 86, pas: 86, num: 7 },
+            { name: 'R. Oratmangoen', pos: 'FW', ovr: 86, spd: 91, sht: 85, pas: 84, num: 11 },
+            { name: 'Ole Romeny', pos: 'FW', ovr: 87, spd: 89, sht: 88, pas: 83, num: 10 },
+            { name: 'Calvin Verdonk', pos: 'DF', ovr: 85, spd: 89, sht: 78, pas: 84, num: 17 },
+            { name: 'Kevin Diks', pos: 'DF', ovr: 86, spd: 88, sht: 76, pas: 83, num: 4 },
+            { name: 'Rafael Struick', pos: 'FW', ovr: 84, spd: 89, sht: 83, pas: 82, num: 9 }
+        ]
+    },
+    {
+        id: 'arg', name: 'Argentina', short: 'ARG', primary: '#38bdf8', secondary: '#ffffff', text: '#0f172a',
+        players: [
+            { name: 'E. Martínez', pos: 'GK', ovr: 90, spd: 72, sht: 52, pas: 82, num: 23 },
+            { name: 'C. Romero', pos: 'DF', ovr: 89, spd: 85, sht: 65, pas: 80, num: 13 },
+            { name: 'Lisandro M.', pos: 'DF', ovr: 88, spd: 84, sht: 68, pas: 86, num: 25 },
+            { name: 'E. Fernández', pos: 'MF', ovr: 88, spd: 83, sht: 84, pas: 90, num: 8 },
+            { name: 'R. De Paul', pos: 'MF', ovr: 88, spd: 86, sht: 83, pas: 88, num: 7 },
+            { name: 'Julián Álvarez', pos: 'FW', ovr: 90, spd: 91, sht: 90, pas: 86, num: 9 },
+            { name: 'Lionel Messi', pos: 'FW', ovr: 94, spd: 87, sht: 96, pas: 97, num: 10 },
+            { name: 'A. Garnacho', pos: 'FW', ovr: 86, spd: 94, sht: 84, pas: 81, num: 17 }
+        ]
+    },
+    {
+        id: 'por', name: 'Portugal & Al-Stars', short: 'POR', primary: '#991b1b', secondary: '#15803d', text: '#ffffff',
+        players: [
+            { name: 'Diogo Costa', pos: 'GK', ovr: 89, spd: 72, sht: 50, pas: 85, num: 99 },
+            { name: 'Nuno Mendes', pos: 'DF', ovr: 88, spd: 95, sht: 75, pas: 84, num: 25 },
+            { name: 'João Cancelo', pos: 'DF', ovr: 88, spd: 88, sht: 80, pas: 88, num: 20 },
+            { name: 'Bruno Fernandes', pos: 'MF', ovr: 91, spd: 83, sht: 90, pas: 93, num: 8 },
+            { name: 'Neymar Jr', pos: 'MF', ovr: 91, spd: 90, sht: 90, pas: 92, num: 10 },
+            { name: 'Rafael Leão', pos: 'FW', ovr: 90, spd: 96, sht: 87, pas: 84, num: 17 },
+            { name: 'C. Ronaldo', pos: 'FW', ovr: 93, spd: 88, sht: 97, pas: 84, num: 7 }
+        ]
+    },
+    {
+        id: 'leg', name: 'World Legends', short: 'LEG', primary: '#facc15', secondary: '#0f172a', text: '#0f172a',
+        players: [
+            { name: 'G. Buffon', pos: 'GK', ovr: 94, spd: 72, sht: 50, pas: 82, num: 1 },
+            { name: 'P. Maldini', pos: 'DF', ovr: 95, spd: 90, sht: 72, pas: 88, num: 3 },
+            { name: 'Roberto Carlos', pos: 'DF', ovr: 93, spd: 96, sht: 94, pas: 87, num: 6 },
+            { name: 'Z. Zidane', pos: 'MF', ovr: 96, spd: 86, sht: 92, pas: 97, num: 5 },
+            { name: 'Ronaldinho', pos: 'MF', ovr: 96, spd: 94, sht: 92, pas: 95, num: 10 },
+            { name: 'Ronaldo R9', pos: 'FW', ovr: 97, spd: 97, sht: 98, pas: 87, num: 9 },
+            { name: 'Pelé', pos: 'FW', ovr: 98, spd: 96, sht: 98, pas: 95, num: 10 },
+            { name: 'D. Maradona', pos: 'FW', ovr: 97, spd: 94, sht: 95, pas: 96, num: 10 },
+            { name: 'David Beckham', pos: 'MF', ovr: 92, spd: 84, sht: 91, pas: 98, num: 7 }
+        ]
+    }
+];
+
+// Gabungkan semua pemain ke 1 daftar global untuk fitur All Players
+const ALL_PLAYERS = [];
+TEAMS_DB.forEach(team => {
+    team.players.forEach((p, idx) => {
+        ALL_PLAYERS.push({
+            ...p,
+            id: `${team.id}_${idx}`,
+            clubId: team.id,
+            clubName: team.name,
+            clubShort: team.short
+        });
+    });
+});
+
+// ==================== 2. AUDIO ENGINE (WEB AUDIO API) ====================
+const SoundFX = {
+    enabled: true,
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+    playKick(power = 0.6) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140 + power * 70, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+        gain.gain.setValueAtTime(0.28 + power * 0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+    },
+    playWhistle(long = false) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = long ? 0.55 : 0.24;
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2750, now);
+        lfo.frequency.setValueAtTime(34, now);
+        lfoGain.gain.setValueAtTime(110, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + dur);
+        lfo.stop(now + dur);
+    },
+    playGoalCheer() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // White noise crowd roar + victory chord
+        const bufferSize = this.ctx.sampleRate * 1.4;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(850, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    },
+    playPost() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.2);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+    }
+};
+
+// ==================== 3. STATE APLIKASI & MENU ====================
+let selectedHomeTeamId = 'rma';
+let selectedAwayTeamId = 'bar';
+let customHomeLineup = []; // 7 pemain (1 GK, 2 DF, 2 MF, 2 FW)
+let selectedSlotIndex = 0;
+
+function showToast(msg) {
+    const el = document.getElementById('toast-box');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function getTeamById(id) {
+    return TEAMS_DB.find(t => t.id === id) || TEAMS_DB[0];
+}
+
+function buildDefaultLineup(teamId) {
+    const team = getTeamById(teamId);
+    const list = team.players.map((p, i) => ({ ...p, id: `${team.id}_${i}`, clubShort: team.short }));
+    return list.slice(0, 7);
+}
+
+function calcTeamOvr(lineup) {
+    const sum = lineup.reduce((acc, p) => acc + p.ovr, 0);
+    return Math.round(sum / Math.max(1, lineup.length));
+}
+
+// Render kartu pilihan tim
+function renderTeamSelectors() {
+    const homeGrid = document.getElementById('home-team-grid');
+    const awayGrid = document.getElementById('away-team-grid');
+    homeGrid.innerHTML = '';
+    awayGrid.innerHTML = '';
+
+    TEAMS_DB.forEach(team => {
+        const makeCard = (isHome) => {
+            const active = isHome ? (team.id === selectedHomeTeamId) : (team.id === selectedAwayTeamId);
+            const btn = document.createElement('button');
+            btn.className = `p-2 rounded-xl border text-left transition flex flex-col items-center justify-center gap-1 ${
+                active
+                    ? (isHome ? 'bg-cyan-500/20 border-cyan-400 ring-2 ring-cyan-400/50' : 'bg-rose-500/20 border-rose-400 ring-2 ring-rose-400/50')
+                    : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
+            }`;
+            btn.innerHTML = `
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-pes font-bold text-[10px] shadow border border-white/20"
+                     style="background: linear-gradient(135deg, ${team.primary} 50%, ${team.secondary} 50%); color: ${team.text};">
+                     ${team.short}
+                </div>
+                <span class="text-[10px] font-bold text-slate-200 truncate w-full text-center">${team.name}</span>
+            `;
+            btn.onclick = () => {
+                if (isHome) {
+                    selectedHomeTeamId = team.id;
+                    customHomeLineup = buildDefaultLineup(team.id);
+                } else {
+                    selectedAwayTeamId = team.id;
+                }
+                renderTeamSelectors();
+            };
+            return btn;
+        };
+        homeGrid.appendChild(makeCard(true));
+        awayGrid.appendChild(makeCard(false));
+    });
+
+    // Update OVR & Preview Lineup
+    document.getElementById('home-ovr-badge').textContent = `OVR ${calcTeamOvr(customHomeLineup)}`;
+    document.getElementById('away-ovr-badge').textContent = `OVR ${calcTeamOvr(buildDefaultLineup(selectedAwayTeamId))}`;
+
+    const preview = document.getElementById('home-lineup-preview');
+    preview.innerHTML = '';
+    customHomeLineup.forEach(p => {
+        const chip = document.createElement('span');
+        chip.className = 'px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] font-semibold text-slate-200';
+        chip.innerHTML = `<span class="text-cyan-400 font-bold">${p.pos}</span> ${p.name} <span class="text-yellow-400">${p.ovr}</span>`;
+        preview.appendChild(chip);
+    });
+}
+
+// ==================== 4. MODAL EDIT SKUAD (ALL PLAYERS) ====================
+function openSquadModal() {
+    document.getElementById('modal-squad').classList.remove('hidden');
+    // Isi filter klub
+    const clubSelect = document.getElementById('filter-club');
+    if (clubSelect.options.length <= 1) {
+        TEAMS_DB.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.name;
+            clubSelect.appendChild(opt);
+        });
+    }
+    renderSquadSlots();
+    renderAllPlayersList();
+}
+
+function renderSquadSlots() {
+    const container = document.getElementById('squad-slots');
+    container.innerHTML = '';
+    const slotLabels = ['GK', 'DF 1', 'DF 2', 'MF 1', 'MF 2', 'FW 1', 'FW 2'];
+    customHomeLineup.forEach((p, idx) => {
+        const isSelected = idx === selectedSlotIndex;
+        const card = document.createElement('button');
+        card.className = `p-2 rounded-xl border text-left transition ${
+            isSelected ? 'bg-cyan-500/25 border-yellow-400 ring-2 ring-yellow-400/50' : 'bg-slate-900 border-slate-700 hover:border-cyan-500'
+        }`;
+        card.innerHTML = `
+            <div class="flex items-center justify-between text-[10px]">
+                <span class="font-bold text-cyan-300">${slotLabels[idx]}</span>
+                <span class="font-pes font-bold text-yellow-400">${p.ovr}</span>
+            </div>
+            <div class="text-xs font-bold text-white truncate mt-0.5">${p.name}</div>
+            <div class="text-[10px] text-slate-400">${p.clubShort || ''} • #${p.num}</div>
+        `;
+        card.onclick = () => {
+            selectedSlotIndex = idx;
+            renderSquadSlots();
+        };
+        container.appendChild(card);
+    });
+}
+
+function renderAllPlayersList() {
+    const listEl = document.getElementById('all-players-list');
+    const q = document.getElementById('input-search-player').value.trim().toLowerCase();
+    const posF = document.getElementById('filter-pos').value;
+    const clubF = document.getElementById('filter-club').value;
+
+    const filtered = ALL_PLAYERS.filter(p => {
+        if (posF !== 'ALL' && p.pos !== posF) return false;
+        if (clubF !== 'ALL' && p.clubId !== clubF) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.clubName.toLowerCase().includes(q)) return false;
+        return true;
+    }).sort((a, b) => b.ovr - a.ovr);
+
+    listEl.innerHTML = '';
+    filtered.forEach(p => {
+        const inSquad = customHomeLineup.some(sp => sp.name === p.name);
+        const btn = document.createElement('button');
+        btn.className = `p-2.5 rounded-xl border flex items-center justify-between transition text-left ${
+            inSquad ? 'bg-emerald-950/40 border-emerald-500/40 opacity-75' : 'bg-slate-950/70 border-slate-800 hover:border-cyan-400'
+        }`;
+        btn.innerHTML = `
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-cyan-300">${p.pos}</span>
+                    <span class="font-bold text-xs text-white truncate">${p.name}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1">
+                    ${p.clubName} • SPD ${p.spd} • SHT ${p.sht} • PAS ${p.pas}
+                </div>
+            </div>
+            <div class="ml-2 text-right">
+                <div class="font-pes font-bold text-lg text-yellow-400 leading-none">${p.ovr}</div>
+                <div class="text-[9px] text-slate-400">${inSquad ? 'DI SKUAD' : 'PILIH'}</div>
+            </div>
+        `;
+        btn.onclick = () => {
+            if (inSquad) {
+                showToast(`${p.name} sudah ada di skuad kamu!`);
+                return;
+            }
+            customHomeLineup[selectedSlotIndex] = { ...p };
+            showToast(`${p.name} masuk ke skuad!`);
+            selectedSlotIndex = (selectedSlotIndex + 1) % 7;
+            renderSquadSlots();
+            renderAllPlayersList();
+            renderTeamSelectors();
+        };
+        listEl.appendChild(btn);
+    });
+}
+
+// ==================== 5. ENGINE PERTANDINGAN PES 2026 ====================
+const PITCH_W = 1600;
+const PITCH_H = 1000;
+const GOAL_W = 240;
+const GOAL_TOP = (PITCH_H - GOAL_W) / 2;
+const GOAL_BOT = (PITCH_H + GOAL_W) / 2;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Formasi 7v7 (GK, 2 DF, 2 MF, 2 FW) - koordinat normalisasi [0..1] untuk tim Home (serang kanan)
+const FORMATION_SLOTS = [
+    { role: 'GK', x: 0.05, y: 0.50 },
+    { role: 'DF', x: 0.24, y: 0.30 },
+    { role: 'DF', x: 0.24, y: 0.70 },
+    { role: 'MF', x: 0.44, y: 0.32 },
+    { role: 'MF', x: 0.44, y: 0.68 },
+    { role: 'FW', x: 0.66, y: 0.35 },
+    { role: 'FW', x: 0.66, y: 0.65 }
+];
+
+const Game = {
+    running: false,
+    paused: false,
+    state: 'PLAY', // PLAY, GOAL, HALFTIME, FULLTIME
+    stateTimer: 0,
+    scoreHome: 0,
+    scoreAway: 0,
+    matchTime: 0,      // detik berlalu
+    totalDuration: 120,
+    half: 1,
+    difficulty: 'normal',
+    homeTeam: null,
+    awayTeam: null,
+    players: [],
+    activePlayerIdx: 6, // indeks pemain yg dikontrol user (0..6)
+    scorers: [],
+    particles: [],
+    camera: { x: PITCH_W / 2, y: PITCH_H / 2 },
+    ball: {
+        x: PITCH_W / 2, y: PITCH_H / 2, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        owner: null,
+        lastTouch: null,
+        pickupCooldown: 0
+    },
+    input: {
+        dx: 0, dy: 0,
+        sprint: false,
+        shootCharging: false,
+        shootPower: 0,
+        keys: {}
+    }
+};
+
+function resizeCanvas() {
+    const rect = document.getElementById('pitch-wrapper').getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+}
+
+function startMatch() {
+    SoundFX.init();
+    Game.homeTeam = getTeamById(selectedHomeTeamId);
+    Game.awayTeam = getTeamById(selectedAwayTeamId);
+    Game.difficulty = document.getElementById('select-difficulty').value;
+    Game.totalDuration = parseInt(document.getElementById('select-duration').value, 10) || 120;
+
+    Game.scoreHome = 0;
+    Game.scoreAway = 0;
+    Game.matchTime = 0;
+    Game.half = 1;
+    Game.scorers = [];
+    Game.particles = [];
+    Game.paused = false;
+    Game.state = 'PLAY';
+
+    // Update HUD
+    document.getElementById('hud-home-name').textContent = Game.homeTeam.name.toUpperCase();
+    document.getElementById('hud-away-name').textContent = Game.awayTeam.name.toUpperCase();
+    document.getElementById('hud-home-color').style.background = Game.homeTeam.primary;
+    document.getElementById('hud-away-color').style.background = Game.awayTeam.primary;
+    document.getElementById('hud-possession').textContent = `AI ${Game.difficulty.toUpperCase()}`;
+    document.getElementById('fulltime-overlay').classList.add('hidden');
+
+    // Buat 14 pemain (7 Home + 7 Away)
+    Game.players = [];
+    const awayLineup = buildDefaultLineup(Game.awayTeam.id);
+
+    customHomeLineup.forEach((pData, idx) => {
+        const slot = FORMATION_SLOTS[idx];
+        Game.players.push(createPlayerEntity(pData, 'home', slot, idx));
+    });
+    awayLineup.forEach((pData, idx) => {
+        const slot = FORMATION_SLOTS[idx];
+        Game.players.push(createPlayerEntity(pData, 'away', slot, idx + 7));
+    });
+
+    resetPositionsForKickoff('home');
+
+    // Tampilkan layar match
+    document.getElementById('screen-menu').classList.add('hidden');
+    document.getElementById('screen-match').classList.remove('hidden');
+    document.getElementById('btn-menu-home').classList.remove('hidden');
+
+    resizeCanvas();
+    Game.running = true;
+    SoundFX.playWhistle(false);
+    showBanner('KICK OFF!', `${Game.homeTeam.name} vs ${Game.awayTeam.name}`, 1400);
+}
+
+function createPlayerEntity(data, side, slot, id) {
+    const hx = side === 'home' ? slot.x * PITCH_W : (1 - slot.x) * PITCH_W;
+    const hy = slot.y * PITCH_H;
+    return {
+        id,
+        side,
+        role: slot.role,
+        name: data.name,
+        num: data.num,
+        ovr: data.ovr,
+        spd: data.spd,
+        sht: data.sht,
+        pas: data.pas,
+        homeX: hx,
+        homeY: hy,
+        x: hx,
+        y: hy,
+        vx: 0,
+        vy: 0,
+        angle: side === 'home' ? 0 : Math.PI,
+        stamina: 100,
+        tackleCd: 0,
+        stunTimer: 0,
+        aiDecisionTimer: Math.random() * 0.4
+    };
+}
+
+function resetPositionsForKickoff(kickoffSide) {
+    Game.ball.x = PITCH_W / 2;
+    Game.ball.y = PITCH_H / 2;
+    Game.ball.z = 0;
+    Game.ball.vx = 0;
+    Game.ball.vy = 0;
+    Game.ball.vz = 0;
+    Game.ball.owner = null;
+    Game.ball.pickupCooldown = 0.25;
+
+    Game.players.forEach(p => {
+        p.vx = 0;
+        p.vy = 0;
+        p.stunTimer = 0;
+        // Pastikan pemain di wilayah sendiri saat kickoff
+        if (p.side === 'home') {
+            p.x = Math.min(p.homeX, PITCH_W / 2 - 45);
+            p.y = p.homeY;
+            p.angle = 0;
+        } else {
+            p.x = Math.max(p.homeX, PITCH_W / 2 + 45);
+            p.y = p.homeY;
+            p.angle = Math.PI;
+        }
+    });
+
+    // Taruh 1 striker di titik tengah
+    if (kickoffSide === 'home') {
+        Game.players[6].x = PITCH_W / 2 - 22;
+        Game.players[6].y = PITCH_H / 2;
+        Game.activePlayerIdx = 6;
+    } else {
+        Game.players[13].x = PITCH_W / 2 + 22;
+        Game.players[13].y = PITCH_H / 2;
+        Game.activePlayerIdx = 5;
+    }
+}
+
+function showBanner(title, sub, durationMs = 1800) {
+    const banner = document.getElementById('match-banner');
+    document.getElementById('banner-title').textContent = title;
+    document.getElementById('banner-sub').textContent = sub;
+    banner.classList.remove('hidden');
+    clearTimeout(banner._t);
+    banner._t = setTimeout(() => banner.classList.add('hidden'), durationMs);
+}
+
+// ==================== 6. AKSI PEMAIN (UMPAN, TENDANG, TEKEL, GANTI) ====================
+function getActivePlayer() {
+    return Game.players[Game.activePlayerIdx];
+}
+
+function switchToNearestHomePlayer() {
+    let bestIdx = Game.activePlayerIdx;
+    let bestDist = Infinity;
+    for (let i = 1; i < 7; i++) { // skip GK kecuali darurat
+        if (i === Game.activePlayerIdx) continue;
+        const p = Game.players[i];
+        const d = Math.hypot(p.x - Game.ball.x, p.y - Game.ball.y);
+        if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+        }
+    }
+    Game.activePlayerIdx = bestIdx;
+}
+
+function performPass(passer) {
+    if (Game.ball.owner !== passer) return;
+    // Cari rekan satu tim terbaik searah pandangan/input
+    let aimX = Math.cos(passer.angle);
+    let aimY = Math.sin(passer.angle);
+    if (passer.side === 'home' && Math.hypot(Game.input.dx, Game.input.dy) > 0.2) {
+        const len = Math.hypot(Game.input.dx, Game.input.dy);
+        aimX = Game.input.dx / len;
+        aimY = Game.input.dy / len;
+    }
+
+    let bestMate = null;
+    let bestScore = -Infinity;
+    Game.players.forEach(mate => {
+        if (mate.side !== passer.side || mate === passer) return;
+        const dx = mate.x - passer.x;
+        const dy = mate.y - passer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 40 || dist > 780) return;
+        const dot = (dx / dist) * aimX + (dy / dist) * aimY;
+        const score = dot * 2.2 - (dist / 800);
+        if (score > bestScore && dot > 0.15) {
+            bestScore = score;
+            bestMate = mate;
+        }
+    });
+
+    let dirX = aimX, dirY = aimY;
+    let speed = 560 + (passer.pas - 70) * 4;
+    if (bestMate) {
+        const dist = Math.hypot(bestMate.x - passer.x, bestMate.y - passer.y);
+        // Lead pass sedikit ke arah gerak rekan
+        const tx = bestMate.x + bestMate.vx * 0.22;
+        const ty = bestMate.y + bestMate.vy * 0.22;
+        const d2 = Math.hypot(tx - passer.x, ty - passer.y) || 1;
+        dirX = (tx - passer.x) / d2;
+        dirY = (ty - passer.y) / d2;
+        speed = Math.min(780, Math.max(460, dist * 1.45));
+        if (passer.side === 'home' && bestMate.role !== 'GK') {
+            Game.activePlayerIdx = bestMate.id;
+        }
+    }
+
+    kickBall(passer, dirX, dirY, speed, 70);
+}
+
+function performShoot(shooter, power01 = 0.65) {
+    if (Game.ball.owner !== shooter) return;
+    const goalX = shooter.side === 'home' ? PITCH_W : 0;
+    // Target sudut gawang berdasarkan input Y user atau acak untuk AI
+    let targetY = PITCH_H / 2;
+    if (shooter.side === 'home') {
+        targetY = PITCH_H / 2 + Game.input.dy * (GOAL_W * 0.44);
+    } else {
+        targetY = PITCH_H / 2 + (Math.random() - 0.5) * (GOAL_W * 0.75);
+    }
+    const dx = goalX - shooter.x;
+    const dy = targetY - shooter.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    // Sedikit error berdasarkan stat shooting
+    const accuracySpread = (100 - shooter.sht) * 0.0022;
+    const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * accuracySpread;
+    const speed = 720 + power01 * 420 + (shooter.sht - 75) * 4;
+    const loft = 140 + power01 * 210;
+
+    kickBall(shooter, Math.cos(angle), Math.sin(angle), speed, loft);
+}
+
+function kickBall(kicker, dirX, dirY, speed, vz) {
+    Game.ball.owner = null;
+    Game.ball.lastTouch = kicker;
+    Game.ball.pickupCooldown = 0.22;
+    Game.ball.x = kicker.x + dirX * 22;
+    Game.ball.y = kicker.y + dirY * 22;
+    Game.ball.vx = dirX * speed;
+    Game.ball.vy = dirY * speed;
+    Game.ball.vz = vz;
+    kicker.angle = Math.atan2(dirY, dirX);
+    SoundFX.playKick(Math.min(1, speed / 1000));
+}
+
+function performTackle(player) {
+    if (player.tackleCd > 0 || player.stunTimer > 0) return;
+    player.tackleCd = 0.85;
+    // Lunge ke depan
+    player.vx = Math.cos(player.angle) * 440;
+    player.vy = Math.sin(player.angle) * 440;
+
+    const distToBall = Math.hypot(Game.ball.x - player.x, Game.ball.y - player.y);
+    if (distToBall < 54 && Game.ball.z < 35) {
+        if (Game.ball.owner && Game.ball.owner.side !== player.side) {
+            Game.ball.owner.stunTimer = 0.65;
+            Game.ball.owner = player;
+            Game.ball.lastTouch = player;
+            SoundFX.playKick(0.4);
+        }
+    }
+}
+
+// ==================== 7. UPDATE LOOP & AI ====================
+function updateMatch(dt) {
+    if (!Game.running || Game.paused) return;
+
+    // Update partikel selebrasi
+    for (let i = Game.particles.length - 1; i >= 0; i--) {
+        const pt = Game.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 260 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) Game.particles.splice(i, 1);
+    }
+
+    if (Game.state === 'GOAL') {
+        Game.stateTimer -= dt;
+        if (Game.stateTimer <= 0) {
+            Game.state = 'PLAY';
+            resetPositionsForKickoff(Game.nextKickoffSide || 'home');
+            SoundFX.playWhistle(false);
+        }
+        return;
+    }
+
+    if (Game.state === 'HALFTIME') {
+        Game.stateTimer -= dt;
+        if (Game.stateTimer <= 0) {
+            Game.half = 2;
+            Game.state = 'PLAY';
+            resetPositionsForKickoff('away');
+            SoundFX.playWhistle(false);
+            showBanner('BABAK KEDUA', 'Lanjutkan Perjuangan!', 1300);
+        }
+        return;
+    }
+
+    if (Game.state === 'FULLTIME') return;
+
+    // Timer Pertandingan
+    Game.matchTime += dt;
+    const halfDur = Game.totalDuration / 2;
+    if (Game.half === 1 && Game.matchTime >= halfDur) {
+        Game.state = 'HALFTIME';
+        Game.stateTimer = 2.2;
+        SoundFX.playWhistle(true);
+        showBanner('ISTIRAHAT BABAK 1', `Skor: ${Game.scoreHome} - ${Game.scoreAway}`, 2000);
+        return;
+    }
+    if (Game.matchTime >= Game.totalDuration) {
+        finishMatch();
+        return;
+    }
+
+    // Baca Input Keyboard
+    updateKeyboardInput();
+
+    // Charge power tendangan
+    if (Game.input.shootCharging) {
+        Game.input.shootPower = Math.min(1, Game.input.shootPower + dt * 1.45);
+    } else {
+        Game.input.shootPower = 0;
+    }
+    document.getElementById('ui-power-bar').style.width = `${Math.round(Game.input.shootPower * 100)}%`;
+
+    // Auto-switch pemain Home jika bola bebas mendekat
+    if (!Game.ball.owner && Game.ball.pickupCooldown <= 0.1) {
+        const act = getActivePlayer();
+        const actDist = Math.hypot(act.x - Game.ball.x, act.y - Game.ball.y);
+        if (actDist > 180) {
+            for (let i = 1; i < 7; i++) {
+                const p = Game.players[i];
+                if (Math.hypot(p.x - Game.ball.x, p.y - Game.ball.y) < actDist - 70) {
+                    Game.activePlayerIdx = i;
+                    break;
+                }
+            }
+        }
+    }
+
+    // Update semua pemain
+    Game.players.forEach(p => {
+        if (p.tackleCd > 0) p.tackleCd -= dt;
+        if (p.stunTimer > 0) {
+            p.stunTimer -= dt;
+            p.vx *= 0.85;
+            p.vy *= 0.85;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            return;
+        }
+
+        const isUserControlled = (p.side === 'home' && p.id === Game.activePlayerIdx);
+        if (isUserControlled) {
+            updateUserPlayer(p, dt);
+        } else {
+            updateAIPlayer(p, dt);
+        }
+
+        // Batas lapangan
+        p.x = Math.max(24, Math.min(PITCH_W - 24, p.x));
+        p.y = Math.max(24, Math.min(PITCH_H - 24, p.y));
+    });
+
+    // Pisahkan pemain yang bertabrakan
+    for (let i = 0; i < Game.players.length; i++) {
+        for (let j = i + 1; j < Game.players.length; j++) {
+            const a = Game.players[i], b = Game.players[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 0 && d < 32) {
+                const push = (32 - d) * 0.5;
+                a.x -= (dx / d) * push;
+                a.y -= (dy / d) * push;
+                b.x += (dx / d) * push;
+                b.y += (dy / d) * push;
+            }
+        }
+    }
+
+    // Update Bola
+    updateBall(dt);
+
+    // Update Kamera Smooth
+    const targetCamX = Game.ball.x + Game.ball.vx * 0.14;
+    const targetCamY = Game.ball.y + Game.ball.vy * 0.14;
+    Game.camera.x += (targetCamX - Game.camera.x) * Math.min(1, dt * 6);
+    Game.camera.y += (targetCamY - Game.camera.y) * Math.min(1, dt * 6);
+
+    // Update HUD
+    updateHUD();
+}
+
+function updateUserPlayer(p, dt) {
+    const baseSpeed = 205 + (p.spd - 70) * 2.8;
+    const sprinting = Game.input.sprint && p.stamina > 8;
+    const speed = sprinting ? baseSpeed * 1.28 : baseSpeed;
+
+    const mag = Math.hypot(Game.input.dx, Game.input.dy);
+    if (mag > 0.1) {
+        const nx = Game.input.dx / Math.max(1, mag);
+        const ny = Game.input.dy / Math.max(1, mag);
+        const dribblePenalty = (Game.ball.owner === p) ? 0.93 : 1.0;
+        p.vx = nx * speed * dribblePenalty;
+        p.vy = ny * speed * dribblePenalty;
+        p.angle = Math.atan2(ny, nx);
+        if (sprinting) p.stamina = Math.max(0, p.stamina - 24 * dt);
+    } else {
+        p.vx *= 0.8;
+        p.vy *= 0.8;
+    }
+    if (!sprinting) p.stamina = Math.min(100, p.stamina + 16 * dt);
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    document.getElementById('ui-stamina-bar').style.width = `${Math.round(p.stamina)}%`;
+}
+
+function updateAIPlayer(p, dt) {
+    const diffMult = Game.difficulty === 'easy' ? 0.78 : (Game.difficulty === 'hard' ? 1.06 : 0.93);
+    const speed = (185 + (p.spd - 70) * 2.5) * (p.side === 'away' ? diffMult : 0.95);
+
+    const ball = Game.ball;
+    const hasBall = (ball.owner === p);
+    const teamHasBall = (ball.owner && ball.owner.side === p.side);
+
+    // 1. LOGIKA KIPER (GK)
+    if (p.role === 'GK') {
+        const goalX = p.side === 'home' ? 52 : PITCH_W - 52;
+        const targetY = Math.max(GOAL_TOP + 25, Math.min(GOAL_BOT - 25, ball.y));
+        const distBall = Math.hypot(ball.x - p.x, ball.y - p.y);
+
+        if (hasBall) {
+            p.aiDecisionTimer -= dt;
+            if (p.aiDecisionTimer <= 0) {
+                p.angle = p.side === 'home' ? 0 : Math.PI;
+                performPass(p);
+                p.aiDecisionTimer = 0.5;
+            }
+            return;
+        }
+
+        // Kiper maju sedikit jika bola dekat kotak penalti
+        let tx = goalX;
+        let ty = targetY;
+        if (distBall < 170 && (!ball.owner || ball.owner.side !== p.side)) {
+            tx = ball.x;
+            ty = ball.y;
+        }
+        moveTowards(p, tx, ty, speed * 1.05, dt);
+        return;
+    }
+
+    // 2. JIKA AI MEMBAWA BOLA
+    if (hasBall) {
+        const enemyGoalX = p.side === 'home' ? PITCH_W : 0;
+        const distToGoal = Math.hypot(enemyGoalX - p.x, PITCH_H / 2 - p.y);
+        p.aiDecisionTimer -= dt;
+
+        // Tembak jika sudah dekat gawang
+        if (distToGoal < 420 && p.aiDecisionTimer <= 0) {
+            performShoot(p, 0.55 + Math.random() * 0.35);
+            p.aiDecisionTimer = 0.6;
+            return;
+        }
+
+        // Cek apakah ada lawan menekan sangat dekat -> umpan!
+        let underPressure = false;
+        Game.players.forEach(opp => {
+            if (opp.side !== p.side && Math.hypot(opp.x - p.x, opp.y - p.y) < 75) {
+                underPressure = true;
+            }
+        });
+        if (underPressure && p.aiDecisionTimer <= 0) {
+            p.angle = Math.atan2(PITCH_H / 2 - p.y, enemyGoalX - p.x);
+            performPass(p);
+            p.aiDecisionTimer = 0.5;
+            return;
+        }
+
+        // Dribble ke arah gawang lawan
+        const targetY = PITCH_H / 2 + Math.sin(Game.matchTime * 2 + p.id) * 90;
+        moveTowards(p, enemyGoalX, targetY, speed * 0.92, dt);
+        return;
+    }
+
+    // 3. JIKA LAWAN MEMBAWA BOLA / BOLA BEBAS -> 1 pemain terdekat mengejar bola
+    const isClosestChaser = isNearestToBall(p);
+    if (!teamHasBall && isClosestChaser) {
+        moveTowards(p, ball.x, ball.y, speed * 1.02, dt);
+        const dist = Math.hypot(ball.x - p.x, ball.y - p.y);
+        if (dist < 44 && ball.owner && ball.owner.side !== p.side && p.side === 'away') {
+            if (Math.random() < (Game.difficulty === 'hard' ? 0.09 : 0.045)) {
+                performTackle(p);
+            }
+        }
+        return;
+    }
+
+    // 4. POSISI TAKTIS DINAMIS (Ikut maju saat menyerang, mundur saat bertahan)
+    const shiftX = ((ball.x / PITCH_W) - 0.5) * 420;
+    const shiftY = ((ball.y / PITCH_H) - 0.5) * 180;
+    const attackPush = teamHasBall ? (p.side === 'home' ? 140 : -140) : 0;
+
+    const tx = Math.max(90, Math.min(PITCH_W - 90, p.homeX + shiftX + attackPush));
+    const ty = Math.max(70, Math.min(PITCH_H - 70, p.homeY + shiftY));
+    moveTowards(p, tx, ty, speed * 0.88, dt);
+}
+
+function isNearestToBall(player) {
+    const myDist = Math.hypot(player.x - Game.ball.x, player.y - Game.ball.y);
+    for (const other of Game.players) {
+        if (other.side === player.side && other !== player && other.role !== 'GK') {
+            const d = Math.hypot(other.x - Game.ball.x, other.y - Game.ball.y);
+            if (d < myDist - 10) return false;
+        }
+    }
+    return true;
+}
+
+function moveTowards(p, tx, ty, speed, dt) {
+    const dx = tx - p.x;
+    const dy = ty - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 8) {
+        p.vx = (dx / d) * speed;
+        p.vy = (dy / d) * speed;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.angle = Math.atan2(dy, dx);
+    } else {
+        p.vx *= 0.7;
+        p.vy *= 0.7;
+    }
+}
+
+function updateBall(dt) {
+    const b = Game.ball;
+    if (b.pickupCooldown > 0) b.pickupCooldown -= dt;
+
+    if (b.owner) {
+        // Bola menempel di kaki pembawa bola
+        b.x = b.owner.x + Math.cos(b.owner.angle) * 20;
+        b.y = b.owner.y + Math.sin(b.owner.angle) * 20;
+        b.z = 0;
+        b.vx = b.owner.vx;
+        b.vy = b.owner.vy;
+        b.vz = 0;
+
+        // Jika pemain Home dapat bola, otomatis jadikan aktif
+        if (b.owner.side === 'home' && b.owner.role !== 'GK') {
+            Game.activePlayerIdx = b.owner.id;
+        }
+    } else {
+        // Fisika bola bebas (x, y, z)
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+
+        // Gravitasi & pantulan tanah
+        if (b.z > 0 || b.vz !== 0) {
+            b.vz -= 680 * dt;
+            if (b.z <= 0) {
+                b.z = 0;
+                if (Math.abs(b.vz) > 80) {
+                    b.vz = -b.vz * 0.45;
+                } else {
+                    b.vz = 0;
+                }
+            }
+        }
+
+        // Gesekan rumput
+        const friction = b.z > 2 ? 0.992 : 0.974;
+        b.vx *= Math.pow(friction, dt * 60);
+        b.vy *= Math.pow(friction, dt * 60);
+
+        // Cek Gol!
+        const inGoalY = (b.y > GOAL_TOP + 6 && b.y < GOAL_BOT - 6);
+        if (b.x < 10 && inGoalY) {
+            onGoalScored('away');
+            return;
+        }
+        if (b.x > PITCH_W - 10 && inGoalY) {
+            onGoalScored('home');
+            return;
+        }
+
+        // Pantulan tiang & garis lapangan
+        if (b.x < 14) {
+            b.x = 14;
+            b.vx = Math.abs(b.vx) * 0.7;
+            if (Math.abs(b.y - GOAL_TOP) < 20 || Math.abs(b.y - GOAL_BOT) < 20) SoundFX.playPost();
+        }
+        if (b.x > PITCH_W - 14) {
+            b.x = PITCH_W - 14;
+            b.vx = -Math.abs(b.vx) * 0.7;
+            if (Math.abs(b.y - GOAL_TOP) < 20 || Math.abs(b.y - GOAL_BOT) < 20) SoundFX.playPost();
+        }
+        if (b.y < 14) { b.y = 14; b.vy = Math.abs(b.vy) * 0.75; }
+        if (b.y > PITCH_H - 14) { b.y = PITCH_H - 14; b.vy = -Math.abs(b.vy) * 0.75; }
+
+        // Cek pemain yang mengambil bola
+        if (b.pickupCooldown <= 0 && b.z < 36) {
+            for (const p of Game.players) {
+                if (p.stunTimer > 0) continue;
+                const reach = p.role === 'GK' ? 36 : 26;
+                if (Math.hypot(p.x - b.x, p.y - b.y) < reach) {
+                    b.owner = p;
+                    b.lastTouch = p;
+                    if (p.role === 'GK') p.aiDecisionTimer = 0.65;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+function onGoalScored(scoringSide) {
+    Game.state = 'GOAL';
+    Game.stateTimer = 2.6;
+    Game.nextKickoffSide = scoringSide === 'home' ? 'away' : 'home';
+
+    if (scoringSide === 'home') Game.scoreHome++;
+    else Game.scoreAway++;
+
+    const minute = Math.min(90, Math.max(1, Math.round((Game.matchTime / Game.totalDuration) * 90)));
+    const scorerName = (Game.ball.lastTouch && Game.ball.lastTouch.side === scoringSide)
+        ? Game.ball.lastTouch.name
+        : (scoringSide === 'home' ? Game.homeTeam.name : Game.awayTeam.name);
+
+    Game.scorers.push(`${scoringSide === 'home' ? '⚽' : '🔴'} ${scorerName} (${minute}')`);
+
+    // Spawn konfeti gol
+    const gx = scoringSide === 'home' ? PITCH_W - 40 : 40;
+    const colors = ['#fcee0a', '#00d2ff', '#ff0055', '#22c55e', '#ffffff'];
+    for (let i = 0; i < 65; i++) {
+        Game.particles.push({
+            x: gx, y: PITCH_H / 2 + (Math.random() - 0.5) * 180,
+            vx: (scoringSide === 'home' ? -1 : 1) * (120 + Math.random() * 380),
+            vy: -260 + Math.random() * 300,
+            color: colors[i % colors.length],
+            size: 5 + Math.random() * 6,
+            life: 1.5 + Math.random() * 1.0
+        });
+    }
+
+    SoundFX.playGoalCheer();
+    showBanner('GOOOOOL!', `Dicetak oleh ${scorerName} (${minute}')`, 2400);
+    updateHUD();
+}
+
+function finishMatch() {
+    Game.state = 'FULLTIME';
+    SoundFX.playWhistle(true);
+    document.getElementById('ft-home-name').textContent = Game.homeTeam.name.toUpperCase();
+    document.getElementById('ft-away-name').textContent = Game.awayTeam.name.toUpperCase();
+    document.getElementById('ft-home-score').textContent = Game.scoreHome;
+    document.getElementById('ft-away-score').textContent = Game.scoreAway;
+
+    const resEl = document.getElementById('ft-result-text');
+    if (Game.scoreHome > Game.scoreAway) {
+        resEl.textContent = '🏆 KEMENANGAN!';
+        resEl.className = 'font-pes text-2xl sm:text-3xl font-bold text-yellow-400 mt-1';
+    } else if (Game.scoreHome < Game.scoreAway) {
+        resEl.textContent = 'KEKALAHAN';
+        resEl.className = 'font-pes text-2xl sm:text-3xl font-bold text-rose-400 mt-1';
+    } else {
+        resEl.textContent = '🤝 HASIL IMBANG';
+        resEl.className = 'font-pes text-2xl sm:text-3xl font-bold text-cyan-400 mt-1';
+    }
+
+    const scEl = document.getElementById('ft-scorers');
+    scEl.innerHTML = Game.scorers.length
+        ? Game.scorers.map(s => `<div>${s}</div>`).join('')
+        : '<div class="text-slate-500">Tidak ada gol tercipta</div>';
+
+    document.getElementById('fulltime-overlay').classList.remove('hidden');
+}
+
+function updateHUD() {
+    document.getElementById('hud-score-home').textContent = Game.scoreHome;
+    document.getElementById('hud-score-away').textContent = Game.scoreAway;
+    document.getElementById('hud-half').textContent = `BABAK ${Game.half}`;
+
+    // Konversi waktu match ke 00:00 - 90:00 ala siaran TV
+    const simMinutes = Math.min(90, Math.floor((Game.matchTime / Game.totalDuration) * 90));
+    const simSeconds = Math.floor(((Game.matchTime / Game.totalDuration) * 90 * 60) % 60);
+    document.getElementById('hud-clock').textContent =
+        `${String(simMinutes).padStart(2, '0')}:${String(simSeconds).padStart(2, '0')}`;
+
+    const act = getActivePlayer();
+    if (act) {
+        document.getElementById('hud-active-player').textContent = `${act.name} (${act.ovr})`;
+    }
+}
+
+// ==================== 8. RENDERING CANVAS (GAYA PES 2026) ====================
+function renderMatch() {
+    if (!Game.running) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Hitung zoom kamera agar proporsional di HP maupun Desktop
+    const zoom = Math.max(W / 1180, H / 720);
+    const viewW = W / zoom;
+    const viewH = H / zoom;
+
+    const camX = Math.max(viewW / 2 - 60, Math.min(PITCH_W - viewW / 2 + 60, Game.camera.x));
+    const camY = Math.max(viewH / 2 - 50, Math.min(PITCH_H - viewH / 2 + 50, Game.camera.y));
+
+    ctx.save();
+    ctx.scale(zoom, zoom);
+    ctx.translate(viewW / 2 - camX, viewH / 2 - camY);
+
+    // 1. Area Luar Lapangan (Stadion)
+    ctx.fillStyle = '#0c2d1c';
+    ctx.fillRect(-160, -160, PITCH_W + 320, PITCH_H + 320);
+
+    // 2. Rumput Bergaris (Mowed Stripes)
+    const stripeCount = 12;
+    const stripeW = PITCH_W / stripeCount;
+    for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#1b7a3d' : '#166b34';
+        ctx.fillRect(i * stripeW, 0, stripeW + 1, PITCH_H);
+    }
+
+    // 3. Garis Lapangan Putih
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(0, 0, PITCH_W, PITCH_H);
+
+    // Garis tengah & lingkaran tengah
+    ctx.beginPath();
+    ctx.moveTo(PITCH_W / 2, 0);
+    ctx.lineTo(PITCH_W / 2, PITCH_H);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(PITCH_W / 2, PITCH_H / 2, 125, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(PITCH_W / 2, PITCH_H / 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Kotak Penalti Kiri & Kanan
+    ctx.strokeRect(0, PITCH_H / 2 - 220, 210, 440);
+    ctx.strokeRect(PITCH_W - 210, PITCH_H / 2 - 220, 210, 440);
+    ctx.strokeRect(0, PITCH_H / 2 - 110, 75, 220);
+    ctx.strokeRect(PITCH_W - 75, PITCH_H / 2 - 110, 75, 220);
+
+    // 4. Gawang Kiri & Kanan dengan Jaring
+    drawGoal(-52, GOAL_TOP, 52, GOAL_W, true);
+    drawGoal(PITCH_W, GOAL_TOP, 52, GOAL_W, false);
+
+    // 5. Render Pemain
+    Game.players.forEach(p => {
+        const team = p.side === 'home' ? Game.homeTeam : Game.awayTeam;
+        const isActive = (p.side === 'home' && p.id === Game.activePlayerIdx);
+
+        // Bayangan
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 13, 15, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cincin Aktif ala PES
+        if (isActive) {
+            ctx.strokeStyle = '#fcee0a';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 23, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Indikator arah & power bar di kaki
+            if (Game.input.shootCharging) {
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(p.x - 22, p.y - 34, 44, 7);
+                ctx.fillStyle = Game.input.shootPower > 0.75 ? '#ef4444' : '#fcee0a';
+                ctx.fillRect(p.x - 21, p.y - 33, 42 * Game.input.shootPower, 5);
+            }
+        }
+
+        // Tubuh / Jersey Pemain
+        const bodyColor = p.role === 'GK' ? '#22c55e' : team.primary;
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = p.role === 'GK' ? '#052e16' : team.secondary;
+        ctx.stroke();
+
+        // Nomor Punggung
+        ctx.fillStyle = p.role === 'GK' ? '#ffffff' : team.text;
+        ctx.font = 'bold 12px Inter';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.num, p.x, p.y + 1);
+
+        // Nama pemain di atas kepala (untuk pemain aktif & pembawa bola)
+        if (isActive || Game.ball.owner === p) {
+            ctx.fillStyle = 'rgba(5, 10, 24, 0.78)';
+            ctx.fillRect(p.x - 36, p.y - 28, 72, 14);
+            ctx.fillStyle = isActive ? '#fcee0a' : '#ffffff';
+            ctx.font = 'bold 9px Inter';
+            ctx.fillText(p.name.slice(0, 12), p.x, p.y - 21);
+        }
+    });
+
+    // 6. Render Bola dengan Bayangan & Efek Ketinggian (z)
+    const b = Game.ball;
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + 6, 9 + b.z * 0.04, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const ballScale = 1 + Math.min(0.6, b.z / 160);
+    const drawY = b.y - b.z * 0.65;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(b.x, drawY, 8.5 * ballScale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Pola pentagon sederhana pada bola
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(b.x + 2, drawY - 1, 2.8 * ballScale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 7. Render Konfeti Gol
+    Game.particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    });
+
+    ctx.restore();
+
+    // 8. Radar Minimap (Bawah Tengah Canvas)
+    drawRadar(W, H);
+}
+
+function drawGoal(x, y, w, h, isLeft) {
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    for (let gx = x; gx <= x + w; gx += 12) {
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
+    }
+    for (let gy = y; gy <= y + h; gy += 16) {
+        ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(x, y, w, h);
+}
+
+function drawRadar(W, H) {
+    const rw = Math.min(180, W * 0.28);
+    const rh = rw * (PITCH_H / PITCH_W);
+    const rx = (W - rw) / 2;
+    const ry = H - rh - 10;
+
+    ctx.fillStyle = 'rgba(5, 12, 28, 0.72)';
+    ctx.strokeStyle = 'rgba(0, 210, 255, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    // Garis tengah radar
+    ctx.beginPath();
+    ctx.moveTo(rx + rw / 2, ry);
+    ctx.lineTo(rx + rw / 2, ry + rh);
+    ctx.stroke();
+
+    // Titik pemain
+    Game.players.forEach(p => {
+        const px = rx + (p.x / PITCH_W) * rw;
+        const py = ry + (p.y / PITCH_H) * rh;
+        ctx.fillStyle = p.side === 'home' ? '#38bdf8' : '#fb7185';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Titik bola
+    ctx.fillStyle = '#fcee0a';
+    ctx.beginPath();
+    ctx.arc(rx + (Game.ball.x / PITCH_W) * rw, ry + (Game.ball.y / PITCH_H) * rh, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+// ==================== 9. KONTROL KEYBOARD & LAYAR SENTUH ====================
+let joystickActive = false;
+let joystickOrigin = { x: 0, y: 0 };
+
+function updateKeyboardInput() {
+    if (joystickActive) return;
+    const k = Game.input.keys;
+    let dx = 0, dy = 0;
+    if (k['ArrowLeft'] || k['KeyA']) dx -= 1;
+    if (k['ArrowRight'] || k['KeyD']) dx += 1;
+    if (k['ArrowUp'] || k['KeyW']) dy -= 1;
+    if (k['ArrowDown'] || k['KeyS']) dy += 1;
+    Game.input.dx = dx;
+    Game.input.dy = dy;
+    Game.input.sprint = !!(k['ShiftLeft'] || k['ShiftRight'] || k['KeyL']);
+}
+
+function setupControls() {
+    // Keyboard
+    window.addEventListener('keydown', e => {
+        if (!Game.running) return;
+        Game.input.keys[e.code] = true;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+            e.preventDefault();
+        }
+        const act = getActivePlayer();
+        if (e.code === 'KeyJ' || e.code === 'Space') {
+            if (Game.ball.owner === act) performPass(act);
+            else switchToNearestHomePlayer();
+        }
+        if (e.code === 'KeyK') {
+            if (Game.ball.owner === act) {
+                Game.input.shootCharging = true;
+            } else {
+                performTackle(act);
+            }
+        }
+    });
+
+    window.addEventListener('keyup', e => {
+        Game.input.keys[e.code] = false;
+        if (e.code === 'KeyK' && Game.input.shootCharging) {
+            const act = getActivePlayer();
+            if (Game.ball.owner === act) performShoot(act, Game.input.shootPower);
+            Game.input.shootCharging = false;
+        }
+    });
+
+    // Virtual Joystick (Touch & Mouse)
+    const zone = document.getElementById('joystick-zone');
+    const knob = document.getElementById('joystick-knob');
+    const maxR = 38;
+
+    const startJoy = (cx, cy) => {
+        const rect = zone.getBoundingClientRect();
+        joystickActive = true;
+        joystickOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        moveJoy(cx, cy);
+    };
+    const moveJoy = (cx, cy) => {
+        if (!joystickActive) return;
+        let dx = cx - joystickOrigin.x;
+        let dy = cy - joystickOrigin.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        Game.input.dx = dx / maxR;
+        Game.input.dy = dy / maxR;
+    };
+    const endJoy = () => {
+        joystickActive = false;
+        knob.style.transform = 'translate(-50%, -50%)';
+        Game.input.dx = 0;
+        Game.input.dy = 0;
+    };
+
+    zone.addEventListener('touchstart', e => { e.preventDefault(); startJoy(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+    zone.addEventListener('touchmove', e => { e.preventDefault(); moveJoy(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+    zone.addEventListener('touchend', endJoy);
+    zone.addEventListener('mousedown', e => startJoy(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => { if (joystickActive) moveJoy(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { if (joystickActive) endJoy(); });
+
+    // Tombol Aksi Layar Sentuh & Klik
+    const bindAction = (id, onDown, onUp) => {
+        const el = document.getElementById(id);
+        const down = (e) => { e.preventDefault(); el.classList.add('active'); onDown(); };
+        const up = (e) => { e.preventDefault(); el.classList.remove('active'); if (onUp) onUp(); };
+        el.addEventListener('touchstart', down, { passive: false });
+        el.addEventListener('touchend', up, { passive: false });
+        el.addEventListener('mousedown', down);
+        el.addEventListener('mouseup', up);
+        el.addEventListener('mouseleave', () => { el.classList.remove('active'); if (onUp) onUp(); });
+    };
+
+    bindAction('btn-pass', () => {
+        const act = getActivePlayer();
+        if (Game.ball.owner === act) performPass(act);
+        else switchToNearestHomePlayer();
+    });
+
+    bindAction('btn-shoot', () => {
+        const act = getActivePlayer();
+        if (Game.ball.owner === act) Game.input.shootCharging = true;
+        else performTackle(act);
+    }, () => {
+        if (Game.input.shootCharging) {
+            const act = getActivePlayer();
+            if (Game.ball.owner === act) performShoot(act, Game.input.shootPower);
+            Game.input.shootCharging = false;
+        }
+    });
+
+    bindAction('btn-sprint', () => { Game.input.sprint = true; }, () => { Game.input.sprint = false; });
+    bindAction('btn-switch', () => { switchToNearestHomePlayer(); });
+}
+
+// ==================== 10. EVENT UI & MAIN LOOP ====================
+let lastTimestamp = 0;
+function gameLoop(ts) {
+    const dt = Math.min(0.04, (ts - lastTimestamp) / 1000 || 0.016);
+    lastTimestamp = ts;
+    updateMatch(dt);
+    renderMatch();
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+    // Inisialisasi skuad awal
+    customHomeLineup = buildDefaultLineup(selectedHomeTeamId);
+    renderTeamSelectors();
+    setupControls();
+
+    // Tombol Navigasi & Modal
+    document.getElementById('btn-kickoff').onclick = startMatch;
+    document.getElementById('btn-open-squad').onclick = openSquadModal;
+    document.getElementById('btn-quick-edit').onclick = openSquadModal;
+    document.getElementById('btn-close-squad').onclick = () => {
+        document.getElementById('modal-squad').classList.add('hidden');
+    };
+    document.getElementById('input-search-player').oninput = renderAllPlayersList;
+    document.getElementById('filter-pos').onchange = renderAllPlayersList;
+    document.getElementById('filter-club').onchange = renderAllPlayersList;
+
+    // Auto Dream Team (OVR Tertinggi per Posisi)
+    document.getElementById('btn-allstar-auto').onclick = () => {
+        const pickTop = (pos, count) => ALL_PLAYERS.filter(p => p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, count);
+        customHomeLineup = [
+            ...pickTop('GK', 1),
+            ...pickTop('DF', 2),
+            ...pickTop('MF', 2),
+            ...pickTop('FW', 2)
+        ];
+        renderSquadSlots();
+        renderAllPlayersList();
+        renderTeamSelectors();
+        showToast('⚡ Dream Team All-Stars 2026 diaktifkan!');
+    };
+
+    // Suara
+    document.getElementById('btn-sound').onclick = function () {
+        SoundFX.enabled = !SoundFX.enabled;
+        this.textContent = SoundFX.enabled ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+    };
+
+    // Pause
+    document.getElementById('btn-pause').onclick = function () {
+        Game.paused = !Game.paused;
+        this.textContent = Game.paused ? '▶ Lanjut' : '⏸ Jeda';
+    };
+
+    // Kembali ke Menu / Main Lagi
+    const goHome = () => {
+        Game.running = false;
+        document.getElementById('screen-match').classList.add('hidden');
+        document.getElementById('btn-menu-home').classList.add('hidden');
+        document.getElementById('screen-menu').classList.remove('hidden');
+    };
+    document.getElementById('btn-menu-home').onclick = goHome;
+    document.getElementById('btn-back-menu').onclick = goHome;
+    document.getElementById('btn-rematch').onclick = startMatch;
+
+    window.addEventListener('resize', () => {
+        if (Game.running) resizeCanvas();
+    });
+
+    // Mulai loop game
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
